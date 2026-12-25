@@ -10,9 +10,9 @@ const source=path.resolve(process.argv[2]||path.join(here,'hosted-backend/public
 const root=path.resolve(process.argv[3]||path.join(here,'..','site'));
 const studioURL='/little-house-flower-studio/';
 const base='/Little-House-Flower';
-const release='brief-20261015-2';
+const release='shop-20261225-1';
 const textTypes=new Set(['.html','.css','.js','.mjs','.json','.webmanifest','.txt']);
-const filenames=['site.css','upgrade.css','polish.css','customizer.css','customizer.mjs','logo-intro.css','hosted-context.js','storefront.js'];
+const filenames=['site.css','upgrade.css','polish.css','customizer.css','customizer.mjs','logo-intro.css','opening.css','shop.css','fonts.css','hosted-context.js','storefront.js'];
 
 async function exportDirectory(directory,relative=''){
   for(const entry of await fs.readdir(directory,{withFileTypes:true})){
@@ -22,7 +22,12 @@ async function exportDirectory(directory,relative=''){
     // the Studio has its own repo and address now
     if(rel==='studio')continue;
     if(entry.isDirectory()){await fs.mkdir(to,{recursive:true});await exportDirectory(from,rel);continue;}
-    if(!textTypes.has(path.extname(entry.name))){await fs.copyFile(from,to);continue;}
+    if(!textTypes.has(path.extname(entry.name))){
+      // Pictures and film: copy only what changed (same size and not newer means already there).
+      const [a,b]=await Promise.all([fs.stat(from),fs.stat(to).catch(()=>null)]);
+      if(!b||a.size!==b.size||a.mtimeMs>b.mtimeMs)await fs.copyFile(from,to);
+      continue;
+    }
     let text=await fs.readFile(from,'utf8');
     // Only asset/API literals change; hash-router route names remain unchanged.
     text=text.replace(/(["'`(=\s])\/(api|img|media|shared|studio)\//g,`$1${base}/$2/`);

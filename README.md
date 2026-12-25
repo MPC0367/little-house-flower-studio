@@ -16,12 +16,14 @@ This is a client demonstration with synthetic data. The Studio opens without a p
 - `docs/`: the published Studio. **Generated**; do not edit by hand.
 - `scripts/build-studio-pages.mjs`: writes `docs/` from `hosted-backend/public/studio/` and `shared/`, with the paths set for `/little-house-flower-studio/`. The Studio's photographs are not copied: it uses the website's `/Little-House-Flower/img/` and `/media/`, which are on the same origin.
 - `scripts/build-storefront.mjs`: writes `hosted-backend/public/storefront.js` (the website's one script) from the ordered source files listed in `scripts/storefront-sources.json`. Edit the sources, never `storefront.js`.
-- `hosted-backend/public/shared/opening-film.js`: the opening film's rules, used by the website (`logo-intro.js`) and the Studio (`studio/opening.js`). The opening is the supplied film and nothing else: never a still picture, never on screen longer than the film; if the film cannot start within 2 s the page opens without it.
+- `hosted-backend/public/shared/opening-film.js`: the opening film's rules, used by the Studio (`studio/opening.js`). The Studio's opening is the supplied film and nothing else: never a still picture, never on screen longer than the film; if the film cannot start within 2 s the page opens without it.
+- `hosted-backend/public/opening.js`: the website's own opening since 24 December 2026, a drawn butterfly that brings the logo to life. Its pictures (`media/opening/`) are made from the exact logo by `scripts/logo/`. It plays in full once per visit and in short on later home loads, never on other pages or with reduced motion, and a device that cannot keep up is let in early.
+- `scripts/fetch-fonts.mjs`: fetches the typefaces once into `media/fonts/` and writes `fonts.css`, so the website asks Google for nothing.
 - `scripts/serve-pages.mjs`: a local stand-in for github.io with the website (`../site`) and the Studio (`docs/`) on one origin (preview `lhf-pages`, http://127.0.0.1:5590/Little-House-Flower/). It relays nothing to the hosted back end.
-- `tests/opening-film.mjs`: the opening on the website and the Studio in four browsers, including a device that refuses video, a late or missing film and a background tab; run it against `serve-pages.mjs`.
+- `tests/shop.mjs`, `tests/order.mjs`, `tests/pages.mjs`, `tests/opening.mjs`: the website. How the shop behaves (with both sides of the 31 December price end), a whole order to the LINE message, every page at any width with the accessibility rules, and the opening. They need only `serve-pages.mjs`, and refuse every request that would leave this computer.
+- `tests/opening-film.mjs`: the Studio's opening film, including a device that refuses video; run it against `serve-pages.mjs`.
 - `scripts/pages/`: the Studio's loader and API bridge, from which the build makes `docs/pages-access.js` and `docs/pages-sw.js`.
 - `scripts/build-github-pages.mjs`: writes the **website** files into the website repo (by default `../site`, the folder beside this one). It leaves the Studio out and writes the forwarding page at the website's old `/studio/` address.
-- `tests/github-pages-smoke.mjs`: the browser check written for the combined site. Its Studio steps still use the old address and need updating.
 
 ## The Studio and the shop's Google Sheet
 
@@ -34,7 +36,7 @@ Locally, without Google: `node scripts/sheet-emulator.mjs` (preview `lhf-sheet`,
 
 Tests: `node --test tests/studio-sheet.test.mjs` (the Sheet script) and `cd hosted-backend && node --test tests/*.test.mjs` (the back end).
 
-Browser checks against the local stack (serve-pages on 5590, the hosted back end on 5580, and for the Sheet the emulator on 5585), each with `LHF_PLAYWRIGHT_MODULE=<path to @playwright/test/index.mjs>`: `tests/opening-film.mjs`, `tests/studio-journey.mjs`, `tests/studio-sheet-journey.mjs`, `tests/site-fixes.mjs`, `tests/github-pages-smoke.mjs`. They write synthetic bookings to the LOCAL back end only.
+Studio checks against the local stack (serve-pages on 5590, the hosted back end on 5580, and for the Sheet the emulator on 5585), each with `LHF_PLAYWRIGHT_MODULE=<path to @playwright/test/index.mjs>`: `tests/opening-film.mjs`, `tests/studio-journey.mjs`, `tests/studio-sheet-journey.mjs`. They write synthetic bookings to the LOCAL back end only.
 
 ## Rebuilding
 

@@ -1,0 +1,27 @@
+/* Every page at one width: sideways overflow, targets under 44 px, cut text, script errors, requests to anywhere else,
+   and (with LHF_AXE=<path to axe.min.js>) the axe accessibility rules. ONLY=home,shop limits the pages; WK=1 uses WebKit.
+   Local only: start the Pages stand-in first (node scripts/serve-pages.mjs, port 5590), then
+     LHF_PLAYWRIGHT_MODULE=<path to playwright/index.mjs> node tests/pages.mjs <th|en> <width>
+   Nothing leaves this computer: every POST and every other host is refused, and counts as a failure. */
+import fs from 'node:fs';
+const {chromium,webkit}=await import(process.env.LHF_PLAYWRIGHT_MODULE||'playwright');
+const BASE=(process.env.LHF_TEST_URL||'http://127.0.0.1:5590/Little-House-Flower').replace(/\/$/,'')+'/';
+const [,,lang='th',W='390']=process.argv,axe=process.env.LHF_AXE?fs.readFileSync(process.env.LHF_AXE,'utf8'):'';setTimeout(()=>{console.log('TIMEOUT done: '+out.length+' pages');process.exit(1);},108000);
+const b=await (process.env.WK?webkit:chromium).launch(),c=await b.newContext({viewport:{width:+W,height:+W<800?844:900},hasTouch:+W<800,...(process.env.WK?{}:{isMobile:+W<800})});
+await c.addInitScript(l=>{try{localStorage.setItem('lhf.lang',JSON.stringify(l));sessionStorage.setItem('lhf.opening.v1','1');}catch(e){}},lang);
+if(process.env.WK)await c.route(/media\/opening\//,r=>r.abort()); /* no graphics chip here: the page opens without the film */
+const pages={home:'/',shop:'/flowers',none:'/flowers?budget=u1000&colour=yellow&type=box',prod:'/flowers/red-roses-black-wrap',tiers:'/flowers/single-rose',custom:'/custom',occ:'/occasions',occ1:'/occasions/graduation',mothers:'/occasions/mothers',mean:'/meanings',ig:'/instagram',visit:'/contact',story:'/story',priv:'/privacy',order:'/order',track:'/track?sample=out',nf:'/nope'};
+const q=Object.entries(pages).filter(([k])=>!process.env.ONLY||process.env.ONLY.split(',').includes(k)),out=[];let tot=0;
+await Promise.all([0,1,2].map(async()=>{while(q.length){const [n,r]=q.shift(),p=await c.newPage(),bad=[];p.on('pageerror',e=>bad.push('JS '+e.message));p.on('request',q=>{const u=new URL(q.url());if(u.origin!==new URL(BASE).origin&&!/^(data|blob)/.test(u.protocol)&&!/openstreetmap|unpkg|cdnjs/.test(u.host))bad.push('GOES TO '+u.host);if(q.method()!=='GET'||/\/api\/|sheet\.json/.test(u.pathname))bad.push(q.method()+' '+u.pathname);});p.on('response',x=>x.status()>=400&&bad.push(x.status()+' '+x.url().slice(-60)));
+ try{await p.goto(BASE+'#'+r,{waitUntil:'domcontentloaded',timeout:20000});await p.waitForSelector('#main > *');if(n==='home'){await p.waitForTimeout(500);await p.evaluate(()=>document.querySelector('.lhf-cover-skip')?.click());await p.waitForTimeout(700);}
+ await p.addStyleTag({content:'*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important}.rv-wait{opacity:1!important;transform:none!important}'});await p.waitForTimeout(350);
+ bad.push(...await p.evaluate(()=>{const o=[],vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&!e.closest('[hidden],.sr-only,.leaflet-container');};
+  const ov=document.documentElement.scrollWidth-innerWidth;if(ov>0)o.push('SIDEWAYS '+ov);
+  const hit=e=>{let r=e.getBoundingClientRect(),w=r.width,h=r.height;const l=e.closest('label');if(l){const q=l.getBoundingClientRect();w=Math.max(w,q.width);h=Math.max(h,q.height);}return [Math.round(w),Math.round(h)];};
+  for(const e of document.querySelectorAll('a[href],button,select,input:not([type=hidden]),summary,textarea')){if(!vis(e)||e.closest('p,.osm-box')||e.classList.contains('skip'))continue;const [w,h]=hit(e);if(h<43.5||w<43.5)o.push('SMALL '+w+'x'+h+' '+(e.className||e.tagName)+' "'+(e.textContent||e.getAttribute('aria-label')||'').trim().slice(0,18)+'"');}
+  for(const e of document.querySelectorAll('main *,header *,footer *')){if(!vis(e)||!e.childNodes.length||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;const s=getComputedStyle(e);if((s.overflow!=='visible'||s.textOverflow==='ellipsis')&&e.scrollWidth>e.clientWidth+1&&!/select|textarea|input/i.test(e.tagName))o.push('CUT "'+e.textContent.trim().slice(0,24)+'" '+(e.className||e.tagName));}
+  if(document.querySelectorAll('h1').length!==1)o.push('H1 x'+document.querySelectorAll('h1').length);if(/\bnull\b|undefined|NaN|\{\w+\}/.test(document.body.innerText))o.push('RAW '+(document.body.innerText.match(/.{0,20}(\bnull\b|undefined|NaN|\{\w+\}).{0,20}/)||[])[0]);return [...new Set(o)];}));
+ if(axe){await p.evaluate(axe);bad.push(...await p.evaluate(async()=>(await axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice'],resultTypes:['violations'],rules:{region:{enabled:false}}})).violations.map(v=>'AXE '+v.id+' x'+v.nodes.length+' '+v.nodes.slice(0,2).map(n=>n.target.join(' ')+(v.id==='color-contrast'?' '+(n.any[0]?.data?.contrastRatio||''):'')).join(' ; '))));}
+ }catch(e){bad.push('ERR '+e.message.split('\n')[0]);}
+ tot+=bad.length;out.push(n+(bad.length?'\n   '+[...new Set(bad)].slice(0,9).join('\n   '):' ok'));await p.close();}}));
+console.log('=== '+lang+' '+W+(process.env.WK?' webkit':'')+' problems '+tot+'\n'+out.sort((a,b)=>/ ok$/.test(b)-/ ok$/.test(a)).map(x=>x).join('\n'));process.exitCode=tot?1:0;await Promise.race([b.close(),new Promise(r=>setTimeout(r,5000))]);process.exit();
