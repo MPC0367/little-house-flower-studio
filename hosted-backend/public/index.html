@@ -26,7 +26,7 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
-(function(d,w){var home=!location.hash||/^#\/?(?:\?|$)/.test(location.hash);if(!home)return;
+(function(d,w){var home=(!location.hash||/^#\/?(?:\?|$)/.test(location.hash))&&!/[?&](?:liff|code|error)/.test(location.search);if(!home)return;
  // The first photograph is asked for before the application draws it.
  var p=d.createElement('link');p.rel='preload';p.as='image';p.href='/img/hr_p10_redblack_990__1200.webp';p.imageSrcset='/img/hr_p10_redblack_990__1200-640w.webp 640w, /img/hr_p10_redblack_990__1200.webp 1200w, /img/hr_p10_redblack_990__2000.webp 2000w';p.imageSizes='(min-width:900px) 52vw, 100vw';p.fetchPriority='high';d.head.append(p);
  // The opening's three small pictures start now, and its cover is there from the first frame (opening.js, opening.css).
