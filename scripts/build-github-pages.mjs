@@ -10,7 +10,7 @@ const source=path.resolve(process.argv[2]||path.join(here,'hosted-backend/public
 const root=path.resolve(process.argv[3]||path.join(here,'..','site'));
 const studioURL='/little-house-flower-studio/';
 const base='/Little-House-Flower';
-const release='shop-20261225-1';
+const release='shop-20261226-1';
 const textTypes=new Set(['.html','.css','.js','.mjs','.json','.webmanifest','.txt']);
 const filenames=['site.css','upgrade.css','polish.css','customizer.css','customizer.mjs','logo-intro.css','opening.css','shop.css','fonts.css','hosted-context.js','storefront.js'];
 
