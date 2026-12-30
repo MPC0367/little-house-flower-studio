@@ -57,7 +57,7 @@ const webp=(buf,w,h,f)=>sharp(buf,{raw:{width:w,height:h,channels:3}}).webp({los
 const shrink=async(m,w,h,W2,H2,scale=255)=>{const b=Buffer.alloc(w*h);for(let i=0;i<w*h;i++)b[i]=m[i]?scale:0;return sharp(b,{raw:{width:w,height:h,channels:1}}).resize(W2,H2,{kernel:'mitchell'}).extractChannel(0).raw().toBuffer();};
 const pack=(r,g,b)=>{const o=Buffer.alloc(r.length*3);for(let i=0;i<r.length;i++){o[i*3]=r[i];o[i*3+1]=g[i];o[i*3+2]=b[i];}return o;};
 /* 1. the finished logo: letters / flowers / name */
-const AW=BOX.width*2,AH=BOX.height*2;
+const AW=BOX.width*4,AH=BOX.height*4;   // 2800 x 2000: twice what the sharpest screens show (30 December 2026)
 const [aL,aF,aN]=await Promise.all([shrink(L,W,H,AW,AH),shrink(F,W,H,AW,AH),shrink(N,W,H,AW,AH)]);
 const sizes={ink:await webp(pack(aL,aF,aN),AW,AH,'ink.webp')};
 /* 2. growth over the whole logo box: distance / petals / leaves */
